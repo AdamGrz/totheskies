@@ -9,6 +9,7 @@ Folder layout (lib/, assets/ and textures/ are the same folders you already have
   lib/three/...                 (from lib.zip)
   assets/*.glb
   textures/grass.png, sea.png
+  sounds/*.wav                  (click, flying, gunfire, cannonfire, bomb, aa, destroyed)
 
 Run:
   npm install        (once; installs the "ws" WebSocket package)
