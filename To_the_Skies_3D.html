@@ -57,7 +57,7 @@ aside h2{font:700 15px Georgia,serif;margin:12px 0 6px;padding-bottom:3px;border
 .cell.tgt{box-shadow:inset 0 0 0 3px #ff3b2f;cursor:crosshair}
 button.dis{opacity:.4;cursor:default}
 .tl{margin-top:10px}.tl button{display:block;width:100%;text-align:left;margin-top:4px;background:#8a2f22;color:#fff;font-size:12px}
-.cell .al.sel{background:#f2c14e;color:#000}
+.cell .al.RAF{background:#14215c}.cell .al.LW{background:#4a2c16}.cell .al.sel{background:#f2c14e;color:#000}
 .cell img.air.LW{filter:drop-shadow(0 0 2px rgba(225,60,40,.95))}
 #cover{position:fixed;inset:0;z-index:100;background:#10171a;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px}
 #cover h2{font:700 28px Georgia,serif;margin:0}#cover p{margin:0;color:#9fb0b5;max-width:420px}#cvb{background:#2f7d4f;color:#fff;font-weight:700;font-size:16px;padding:11px 28px}
@@ -134,6 +134,7 @@ body.inlobby #lobby{display:block}
 <h3>Create a game</h3>
 <div class="lrow"><label for="lr">Rounds</label><select id="lr"><option value="10">10</option><option value="15" selected>15</option><option value="20">20</option><option value="0">Unlimited</option></select></div>
 <div class="lrow"><label for="ltm">Turn timer</label><select id="ltm"><option value="60">60 seconds</option><option value="90" selected>90 seconds</option><option value="120">120 seconds</option><option value="300">5 minutes</option><option value="0">Unlimited</option></select></div>
+<div class="lrow"><label for="lop">Opponent</label><select id="lop"><option value="online">Another player (online)</option><option value="easy">Computer – Easy</option><option value="normal">Computer – Normal</option><option value="hard">Computer – Hard</option></select></div>
 <div class="lrow"><label for="lsd">I play</label><select id="lsd"><option value="LW">Luftwaffe (moves first)</option><option value="RAF">RAF</option><option value="any">Random side</option></select></div>
 <label class="lchk"><input type="checkbox" id="lpriv"> Private (hidden from the list, invite link only)</label>
 <button id="lcreate" class="lbtn wide">Create game</button>
@@ -182,11 +183,11 @@ const U=[
 {id:'balloon',name:'Barrage balloon',kind:'gnd',cost:20,d:'Destroys any aircraft at altitude 1–3 entering its square (and itself).'},
 {id:'aa',name:'Anti-air battery',kind:'gnd',cost:30,rng:{img:'aaR',n:7},d:'Shoots enemy aircraft at altitude 1–4 within a diameter of 7, 4 times per round.'}];
 const LWU=[
-{id:'bf109',name:'Messerschmitt Bf-109',kind:'air',cost:45,d:'A fast and agile fighter.',st:'SPD 5 · TURN 3 · DUR 350 · FP 300–500 · CLIMB 4'},
-{id:'bf110',name:'Messerschmitt Bf-110',kind:'air',cost:65,d:'A heavy and well armed strike aircraft.',st:'SPD 4 · TURN 2 · DUR 600 · FP 450–650 · CLIMB 3'},
-{id:'ju87',name:'Junkers Ju-87',kind:'air',cost:30,pay:[500,50,50,50,50],d:'A dive bomber.',st:'SPD 3 · TURN 1 · DUR 180 · FP 100–200 · CLIMB 1'},
-{id:'ju88',name:'Junkers Ju-88',kind:'air',cost:50,pay:[250,250,250,250,250,250,50,50,50,50],d:'A fast bomber with a bigger bomb payload than the Ju-87.',st:'SPD 3 · TURN 2 · DUR 650 · FP 150–250 · CLIMB 2'},
-{id:'he111',name:'Heinkel He-111',kind:'air',cost:60,pay:[250,250,250,250,250,250,250,250],d:'A medium bomber with a large bomb payload.',st:'SPD 3 · TURN 1 · DUR 700 · FP 200–400 · CLIMB 2'}];
+{id:'bf109',name:'Messerschmitt Bf-109',kind:'air',cost:40,d:'A fast and agile fighter.',st:'SPD 5 · TURN 3 · DUR 350 · FP 300–500 · CLIMB 4'},
+{id:'bf110',name:'Messerschmitt Bf-110',kind:'air',cost:50,d:'A heavy and well armed strike aircraft.',st:'SPD 4 · TURN 2 · DUR 600 · FP 450–650 · CLIMB 3'},
+{id:'ju87',name:'Junkers Ju-87',kind:'air',cost:25,pay:[500,50,50,50,50],d:'A dive bomber.',st:'SPD 3 · TURN 1 · DUR 280 · FP 100–200 · CLIMB 1'},
+{id:'ju88',name:'Junkers Ju-88',kind:'air',cost:40,pay:[250,250,250,250,250,250,50,50,50,50],d:'A fast bomber with a bigger bomb payload than the Ju-87.',st:'SPD 3 · TURN 2 · DUR 650 · FP 150–250 · CLIMB 2'},
+{id:'he111',name:'Heinkel He-111',kind:'air',cost:50,pay:[250,250,250,250,250,250,250,250],d:'A medium bomber with a large bomb payload.',st:'SPD 3 · TURN 1 · DUR 700 · FP 200–400 · CLIMB 2'}];
 LWU.forEach(u=>u.side='LW');U.push(...LWU);U.forEach(u=>u.side=u.side||'RAF');
 const byId=Object.fromEntries(U.map(u=>[u.id,u]));
 const FIXED=[{id:'city',x:28,y:8},{id:'city',x:10,y:19},{id:'port',x:21,y:18},{id:'factory',x:39,y:12},{id:'airstrip',x:5,y:14},{id:'aa',x:32,y:18,side:'RAF'}];
@@ -203,7 +204,7 @@ addEventListener('pointerdown',unlockSfx,true);addEventListener('keydown',unlock
 function sfxSrc(n,d){const c=SFX.ctx,b=SFX.buf[n];if(!c||!b)return null;const s=c.createBufferSource();s.buffer=b;s.connect(SFX.g);s.start(c.currentTime+(d||0));return s}
 const sfxStop=s=>{try{s.stop()}catch(e){}};
 /* every sound requested during one action is played together (optionally delayed); the next action cuts them all off */
-function sfx(n,d){if(!SFX.batch){SFX.batch=[];queueMicrotask(()=>{const b=SFX.batch;SFX.batch=null;SFX.cur.forEach(sfxStop);SFX.cur=b.map(([n,d])=>sfxSrc(n,d)).filter(Boolean)})}SFX.batch.push([n,d||0])}
+function sfx(n,d){if(window.SIMFAST||(aiCall&&n=='flying'))return;if(!SFX.batch){SFX.batch=[];queueMicrotask(()=>{const b=SFX.batch;SFX.batch=null;SFX.cur.forEach(sfxStop);SFX.cur=b.map(([n,d])=>sfxSrc(n,d)).filter(Boolean)})}SFX.batch.push([n,d||0])}
 function clickSfx(){if(SFX.clk)sfxStop(SFX.clk);SFX.clk=sfxSrc('click',0)}
 const boom=(...us)=>{if(us.some(isAir))sfx('destroyed',.35)};
 /* a click on anything interactive (buttons, links, menus, unit list, checkboxes) */
@@ -219,7 +220,7 @@ const TGT=[['Role','target: the Luftwaffe scores for bombing it']];
 const GI={radar:[['Range','diameter 15'],['Effect','reveals enemy units in range']],balloon:[['Reaches','altitude 3'],['Effect','destroys any aircraft at altitude 1–3 entering its square, and itself']],aa:[['Range','diameter 7'],['Targets','altitude 1–4, not directly above'],['Fire','enemy in range, 4 times per round'],['Accuracy','100% − 15% per square − 15% per altitude level']],city:TGT,factory:TGT,port:TGT,airstrip:TGT};
 const R2={radar:55,aa:10,air:10};
 const TARGETS=['city','factory','port','airstrip'];
-const PTS={hurricane:8,spitfire:10,blenheim:3,defiant:4,radar:2,aa:2,balloon:10,city:100,port:70,factory:35,airstrip:25,bf109:45,bf110:65,ju87:30,ju88:50,he111:60};
+const PTS={hurricane:8,spitfire:10,blenheim:3,defiant:4,radar:2,aa:2,balloon:10,city:150,port:100,factory:60,airstrip:40,bf109:40,bf110:50,ju87:25,ju88:40,he111:50};
 let score={RAF:0,LW:0},overWhy='',cfg={r:15,t:90},maxRounds=15,tMax=90,tInt=null,tEnd=0,tLeft=0;
 /* targets score for the Luftwaffe in proportion to the damage done; g.pa = points already paid for that target */
 function tgtGain(g){const want=Math.round((PTS[g.id]||0)*Math.min(1,(g.max-Math.max(0,g.dur))/g.max)),add=want-(g.pa||0);g.pa=want;score.LW+=add;return add}
@@ -232,8 +233,8 @@ function stopTimer(){clearInterval(tInt);tInt=null;tOn=false;tmShow()}
 function setClock(rem){clearInterval(tInt);tInt=null;if(rem==null||over||!locked){tOn=false;tmShow();return}tOn=true;tEnd=Date.now()+rem;
  const tick=()=>{tLeft=Math.max(0,Math.ceil((tEnd-Date.now())/1000));tmShow();if(tLeft<=0){clearInterval(tInt);tInt=null;timeUp()}};tInt=setInterval(tick,500);tick()}
 function timeUp(){if(over||!locked||!myTurn())return;bombing=null;firing=null;warnOn=false;doEnd(true)}
-function visible(){const v=new Set(),add=(u,f)=>{for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const X=u.x+dx,Y=u.y+dy;if(X>=0&&X<N&&Y>=0&&Y<N&&f(dx,dy))v.add(X+','+Y)}};
- [...FIXED,...placed].filter(u=>u.side==me||(me=='RAF'&&TARGETS.includes(u.id))).forEach(u=>{const k=isAir(u)?'air':u.id;
+function visible(s=me){const v=new Set(),add=(u,f)=>{for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++){const X=u.x+dx,Y=u.y+dy;if(X>=0&&X<N&&Y>=0&&Y<N&&f(dx,dy))v.add(X+','+Y)}};
+ [...FIXED,...placed].filter(u=>u.side==s||(s=='RAF'&&TARGETS.includes(u.id))).forEach(u=>{const k=isAir(u)?'air':u.id;
   if(R2[k]!=null)add(u,(dx,dy)=>dx*dx+dy*dy<=R2[k]);
   else if(TARGETS.includes(u.id))add(u,(dx,dy)=>Math.abs(dx)<=1&&Math.abs(dy)<=1)});return v}
 const nm=u=>byId[u.id]?.name||NAMES[u.id];
@@ -272,7 +273,7 @@ function arc(a,g,dz){if(g.area){const r=dz==null?Math.max(...Object.values(g.are
 function farPen(a,o,z){const ex=v=>Math.max(0,Math.abs(v)-1);return 5*(ex(o.x-a.x)+ex(o.y-a.y)+ex((z==null?o.alt:z)-a.alt))}
 function chance(a,o,z){const moves=+stats(a).SPD-a.mv;return Math.max(0,Math.min(100,100-((o.ev||0)*5+2*moves+farPen(a,o,z))))}
 const lvls=o=>o.id=='balloon'?[1,2,3]:[o.alt];
-function targets(a){return placed.filter(o=>(isAir(o)||o.id=='balloon')&&o.side!=a.side&&show(o)).map(o=>{let best=null;
+function targets(a){return placed.filter(o=>(isAir(o)||o.id=='balloon')&&o.side!=a.side&&seenBy(o,a.side)).map(o=>{let best=null;
  lvls(o).forEach(z=>{const gi=W[a.id].map((g,i)=>i).filter(i=>!a.gf.includes(i)&&g_ok(a,i,o,z));
   if(gi.length&&(!best||gi.length>best.gi.length||(gi.length==best.gi.length&&Math.abs(z-a.alt)<Math.abs(best.z-a.alt))))best={gi,z}});
  return best?{o,gi:best.gi,z:best.z,p:chance(a,o,best.z),d:farPen(a,o,best.z)}:null}).filter(Boolean)}
@@ -291,7 +292,7 @@ function shoot(t){const a=cur,m=[];new Set(t.gi.map(i=>W[a.id][i].k)).forEach(k=
  note=nm(a)+' fired at '+nm(t.o)+' ('+t.p+'% to hit'+(t.d?', damage reduced by '+t.d+'% by distance':'')+'): '+m.join(', ')+'. ';
  if(t.o.dur<=0){boom(t.o);placed=placed.filter(u=>u!==t.o);note+=nm(t.o)+' destroyed'+award(t.o)+'. ';checkEnd()}
  firing=null;push();render()}
-function can(k){const a=cur;if(!a||!isAir(a)||a.side!=side||!myTurn()||over||!locked||bombing)return false;
+function can(k){const a=cur;if(!a||!isAir(a)||a.side!=side||!(aiCall||(myTurn()&&!isAI(side)))||over||!locked||bombing)return false;
  if(k=='B')return !!byId[a.id].pay&&a.bombs.length>0&&!!a.fr&&!a.bd;
  if(k=='X')return !!a.fr&&(firing===a||targets(a).length>0);
  if(a.mv<1)return false;
@@ -306,9 +307,9 @@ function act(k){if(!can(k))return;const a=cur;
  if((k=='F'||k=='L'||k=='R')&&offNext(a)){boom(a);placed=placed.filter(u=>u!==a);cur=null;note=nm(a)+' left the map and was destroyed'+award(a)+'. ';checkEnd();push();render();return}
  if(k=='F'||k=='L'||k=='R'){a.x+=DIRS[a.dir][0];a.y+=DIRS[a.dir][1];a.ev++}
  if(k=='U'){a.alt++;a.as--;a.ev++}if(k=='D'){a.alt--;a.ev++}
- a.mv--;a.fr=true;a.mvd=true;a.la=k;lastPl[a.side]=a;a.gf=[];a.bd=false;firing=null;collide(a);balloon(a);aaFire(a);push();render()}
+ a.mv--;a.fr=true;a.mvd=true;a.la=k;lastPl[a.side]=a;a.bd=false;firing=null;collide(a);balloon(a);aaFire(a);push();render()}
 let warned=false,warnOn=false,note='';
-function tryEnd(){if(warnOn||over||!myTurn())return;const un=placed.filter(a=>isAir(a)&&a.side==side&&!a.mvd);
+function tryEnd(){if(warnOn||over||!myTurn()||isAI(side))return;const un=placed.filter(a=>isAir(a)&&a.side==side&&!a.mvd);
   if(un.length&&!warned){warned=true;warnOn=true;render();setTimeout(()=>{warnOn=false;render()},2000);return}
   doEnd(false)}
 function doEnd(timeout,forced){const un=placed.filter(a=>isAir(a)&&a.side==side&&!a.mvd);let m=timeout?'Time ran out for the '+SN[side]+'. ':'';
@@ -316,7 +317,11 @@ function doEnd(timeout,forced){const un=placed.filter(a=>isAir(a)&&a.side==side&
   checkEnd();warned=false;if(over){note=m;push(forced);render();return}endTurn(m,forced)}
 function checkEnd(){const n=s=>placed.some(u=>isAir(u)&&u.side==s);overWhy='aircraft';
   if(!FIXED.some(u=>TARGETS.includes(u.id))){over='LW';overWhy='targets'}
-  else if(!n('LW')&&!n('RAF'))over='DRAW';else if(!n(side))over=other(side);else if(!n(other(side)))over=side}
+  else if(!n('LW')&&!n('RAF'))over='DRAW';else if(!n(side))over=other(side);else if(!n(other(side)))over=side;
+  if(!over&&locked&&score.LW>rafMax()){over='LW';overWhy='clinch'}}
+/* the most the RAF could still score: its points so far plus every Luftwaffe aircraft still flying, each counted at
+   its worst case for the Luftwaffe (its points +1 if lost to a balloon, or 50 if it collides with an RAF aircraft) */
+function rafMax(){return score.RAF+placed.filter(u=>isAir(u)&&u.side=='LW').reduce((t,u)=>t+Math.max((PTS[u.id]||0)+1,50),0)}
 function collide(a){const e=air(a.x,a.y).filter(o=>o!==a&&o.side!=a.side&&o.alt==a.alt);if(!e.length)return;boom(a);placed=placed.filter(u=>u!==a&&!e.includes(u));cur=null;note=nm(a)+' collided with an enemy '+nm(e[0])+': both destroyed'+ram(a)+'. ';checkEnd()}
 function ram(a){const to=other(a.side);score[to]+=50;return ' (+50 '+SN[to]+')'}
 function showCover(t,p,btn){$('#cvt').textContent=t;$('#cvp').textContent=p;$('#cvb').style.display=btn?'':'none';$('#cover').style.display='flex'}
@@ -329,7 +334,7 @@ function drop(){sfx('bomb');const b=bombing,a=b.a,g=below(a),idx=[...b.sel],kgs=
  if(g)kgs.forEach(kg=>{const B=BOMB[kg];if(Math.random()*100<B.acc[a.alt-1]){const d=B.d[0]+Math.floor(Math.random()*(B.d[1]-B.d[0]+1));hits++;dmg+=d}});
  a.bombs=a.bombs.filter((_,i)=>!b.sel.has(i));a.bd=true;bombing=null;
  note=nm(a)+' dropped '+kgs.length+(kgs.length==1?' bomb':' bombs')+(g?' on '+nm(g)+' from altitude '+a.alt+': '+hits+' hit for '+dmg+' damage, '+(kgs.length-hits)+' missed. ':' on empty ground. ');
- if(g){g.dur-=dmg;if(g.dur<=0){const i=FIXED.indexOf(g);if(i>=0)FIXED.splice(i,1);placed=placed.filter(u=>u!==g);note+=nm(g)+' destroyed'+award(g)+'. ';checkEnd()}else{const add=TARGETS.includes(g.id)?tgtGain(g):0;note+=nm(g)+' has '+g.dur+' / '+g.max+' durability left'+(add?' (+'+add+' Luftwaffe)':'')+'. '}}
+ if(g){g.dur-=dmg;if(g.dur<=0){const i=FIXED.indexOf(g);if(i>=0)FIXED.splice(i,1);placed=placed.filter(u=>u!==g);note+=nm(g)+' destroyed'+award(g)+'. ';checkEnd()}else{const add=TARGETS.includes(g.id)?tgtGain(g):0;note+=nm(g)+' has '+g.dur+' / '+g.max+' durability left'+(add?' (+'+add+' Luftwaffe)':'')+'. ';checkEnd()}}
  push();render()}
 function renderBomb(){const el=$('#bomb');if(!bombing){el.style.display='none';return}
  const a=bombing.a,g=below(a);
@@ -356,10 +361,10 @@ function aaFire(a){if(a.side!='LW')return;const parts=[];
 function endTurn(extra,forced){if(extra)turnLog.push(extra);note='';side=other(side);
   if(side=='LW'){if(maxRounds&&round>=maxRounds){over=score.LW>score.RAF?'LW':score.RAF>score.LW?'RAF':'DRAW';overWhy='time';note=extra||'';cur=null;hov=null;push(forced);render();return}
    round++;[...FIXED,...placed].forEach(u=>{if(u.id=='aa')u.sh=0})}
-  placed.filter(a=>isAir(a)&&a.side==side).forEach(refill);cur=null;hov=null;push(forced);turnLog=[];oppNote='';
-  if(myTurn()){note=forced?(extra||''):'';turnStart()}render()}
+  placed.filter(a=>isAir(a)&&a.side==side).forEach(refill);cur=null;hov=null;push(forced);const lg=turnLog;turnLog=[];oppNote='';
+  if(myTurn()&&!isAI(side)){note=forced?(extra||''):LOCAL&&lg.length?'<b>'+SN[other(me)]+' turn:</b> '+lg.join(' ')+'<br>':'';turnStart()}aiKick();render()}
 function panel(){const u=$('#ui');u.style.display=locked?'block':'none';if(!locked)return;let h='';const mt=myTurn(),opp=names[other(me)]||'your opponent';
-  if(over){const why=over=='DRAW'?(overWhy=='time'?'Draw: the scores are level after '+maxRounds+' rounds.':'Draw: both sides have lost all their aircraft.'):overWhy=='resign'?SN[over]+' wins: the '+SN[other(over)]+' player resigned.':overWhy=='left'?SN[over]+' wins: the '+SN[other(over)]+' player left the game.':overWhy=='targets'?'Luftwaffe wins: every target (city, port, factory, airstrip) was destroyed.':overWhy=='time'?SN[over]+' wins on points after '+maxRounds+' rounds.':SN[over]+' wins: the '+SN[other(over)]+' has no aircraft left.';
+  if(over){const why=over=='DRAW'?(overWhy=='time'?'Draw: the scores are level after '+maxRounds+' rounds.':'Draw: both sides have lost all their aircraft.'):overWhy=='resign'?SN[over]+' wins: the '+SN[other(over)]+' player resigned.':overWhy=='clinch'?'Luftwaffe wins: its score can no longer be caught. Even shooting down every remaining Luftwaffe aircraft would not give the RAF enough points.':overWhy=='left'?SN[over]+' wins: the '+SN[other(over)]+' player left the game.':overWhy=='targets'?'Luftwaffe wins: every target (city, port, factory, airstrip) was destroyed.':overWhy=='time'?SN[over]+' wins on points after '+maxRounds+' rounds.':SN[over]+' wins: the '+SN[other(over)]+' has no aircraft left.';
    h+=`<h2>Game over</h2><p class="hint">${why}</p><p class="hint"><b>Final score:</b> Luftwaffe ${score.LW} · RAF ${score.RAF}</p>`+(note?`<p class="hint">${note}</p>`:'')+`<p class="hint"><b>${over=='DRAW'?'Draw.':over==me?'You win!':'You lose.'}</b></p><button class="lobbyb" id="lobbyb">Back to the start page</button>`}
  else if(!cur)h+=mt?`<h2>Round ${round} · your turn</h2><p class="hint">${note}Select a unit on the map. Each round an aircraft can use its Move, Turns and Ascent.</p>`:`<h2>Round ${round} · ${SN[side]} to move</h2><p class="hint">Waiting for ${opp}…</p>`+(oppNote?`<p class="hint">${oppNote}</p>`:'');
  else{const d=byId[cur.id];h+=`<div class="hd"><img src="${IMG[cur.id]}" alt=""><div><b>${nm(cur)}</b><br><span class="d">${isAir(cur)?d.d:'Ground unit'}</span></div></div><table>`;
@@ -372,14 +377,14 @@ function panel(){const u=$('#ui');u.style.display=locked?'block':'none';if(!lock
  if(cur&&note&&mt)h+='<p class="hint">'+note+'</p>';
  if(cur&&!mt&&!over)h+=`<p class="hint">Waiting for ${opp}…</p>`;
  u.innerHTML=h+(over||!mt?'':'<button id="end">END TURN</button>')+(warnOn?'<div id="warn">Move all aircraft!</div>':'')}
-function render(){
+function render(){if(window.SIMFAST||window.__hold)return;
  $('#res').textContent=R[side];$('#rs').style.display=locked?'none':'';$('#vs').textContent=names.LW&&names.RAF?names.LW+' (Luftwaffe) vs '+names.RAF+' (RAF)':'';$('#rd').textContent=locked?(over?'Game over':'Round '+round+(maxRounds?' / '+maxRounds:'')+' · '+(myTurn()?'your turn':SN[side]+' to move')):'Deployment · '+SN[side]+' · '+(maxRounds?maxRounds+' rounds':'unlimited rounds')+', '+(tMax?(tMax>=300?tMax/60+' min':tMax+' s')+' per turn':'no time limit');$('#sc').textContent=locked?'Score  Luftwaffe '+score.LW+' · RAF '+score.RAF:'';if(over&&tOn)stopTimer();
  const hasAir=placed.some(a=>isAir(a)&&a.side==side),vis=locked&&!over?visible():null;VIS=vis||new Set();
  if(firing&&(firing!==cur||over||!locked))firing=null;
  const fs=fireSet(),ts=firing&&firing===cur?new Set(targets(cur).map(t=>t.o.x+','+t.o.y)):new Set();
  (locked?[]:cells).forEach(c=>{const x=+c.dataset.x,y=+c.dataset.y,l=all(x,y).filter(show),g=l.find(u=>!isAir(u)),as=l.filter(isAir).sort((a,b)=>a.alt-b.alt);let h=vis&&!vis.has(x+','+y)?'<div class="fogd"></div>':'';
   if(g)h+=`<img class="u" src="${IMG[g.id]}" alt="">`;
-  as.forEach((a,i)=>{h+=`<img class="u air ${a.side}" style="transform:translateX(${(i-(as.length-1)/2)*8}px) rotate(${(a.dir??3)*45-90}deg)" src="${IMG[a.id]}" alt=""><span class="al${a===cur?' sel':''}" style="bottom:${i*11}px">${a.alt}</span>${a.mvd||a.side!=side?'':`<span class="nmv" style="bottom:${i*11+2}px"></span>`}`});
+  as.forEach((a,i)=>{h+=`<img class="u air ${a.side}" style="transform:translateX(${(i-(as.length-1)/2)*8}px) rotate(${(a.dir??3)*45-90}deg)" src="${IMG[a.id]}" alt=""><span class="al ${a.side}${a===cur?' sel':''}" style="bottom:${i*11}px">${a.alt}</span>${a.mvd||a.side!=side?'':`<span class="nmv" style="bottom:${i*11+2}px"></span>`}`});
   if(cur&&cur.max>0&&cur.x==x&&cur.y==y)h+=`<div class="dur"><i style="width:${cur.dur/cur.max*100}%;background:hsl(${cur.dur/cur.max*110},70%,45%)"></i></div>`;
   if(pend)DIRS.forEach(([dx,dy],d)=>{if(pend.x+dx==x&&pend.y+dy==y)h+=`<img class="arw" style="transform:rotate(${d%2?(d-3)*45:d*45-90}deg)" src="${d%2?ARW.d:ARW.s}" alt="">`});
   if(c._h!==h){c.innerHTML=h;c._h=h}const v=valid(x,y),hv=hov&&hov[0]==x&&hov[1]==y;
@@ -444,7 +449,7 @@ const setSess=v=>{try{v?localStorage.setItem(SESS,JSON.stringify(v)):localStorag
 function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2200)}
 /* full game state, sent after every action of the player whose turn it is */
 function snap(){return{FIXED,placed,R,score,round,side,over,overWhy,lastPl:{RAF:lastPl.RAF?.uid||null,LW:lastPl.LW?.uid||null},note,log:turnLog}}
-function push(forced){if(!room||!locked)return;if(note)turnLog.push(note);seq++;net.send({t:'state',seq,forced:!!forced,state:snap()})}
+function push(forced){if(!locked)return;if(note)turnLog.push(note);if(!room){if(isAI(side)&&note)oppNote=note;return}seq++;net.send({t:'state',seq,forced:!!forced,state:snap()})}
 function applyState(st){const prev=side,cid=cur&&cur.uid;
  FIXED.length=0;st.FIXED.forEach(u=>FIXED.push(u));placed=st.placed;R=st.R;score=st.score;round=st.round;side=st.side;over=st.over;overWhy=st.overWhy;
  const f=id=>placed.find(u=>u.uid==id)||null;lastPl.RAF=f(st.lastPl.RAF);lastPl.LW=f(st.lastPl.LW);
@@ -453,7 +458,7 @@ function applyState(st){const prev=side,cid=cur&&cur.uid;
  else if(myTurn()&&prev!==me){note=st.log&&st.log.length?'<b>'+SN[other(me)]+' turn:</b> '+st.log.join(' ')+'<br>':'';turnLog=[];cur=null;turnStart()}
  else if(!myTurn())oppNote=st.note||oppNote;
  render()}
-function turnStart(){warned=false;window.V3&&V3.focus(me);toast('Your turn')}
+function turnStart(){if(isAI(me))return;warned=false;window.V3&&V3.focus(me);toast('Your turn');if(LOCAL)setClock(tMax?tMax*1000:null)}
 function resetGame(){stopTimer();score={RAF:0,LW:0};overWhy='';bombing=null;firing=null;FIXED.length=0;FIXED0.forEach(u=>FIXED.push({...u,dur:u.max,sh:0}));
  R={...START};over=null;note='';oppNote='';turnLog=[];sel=null;placed=[];pend=null;warned=false;warnOn=false;locked=false;hov=null;round=1;cur=null;seq=0;
  lastPl.RAF=lastPl.LW=null;window.V3&&V3.clear();hideCover();$('#oppbar').classList.remove('on')}
@@ -462,7 +467,7 @@ function startDeploy(done){resetGame();phase='deploy';side=me;document.body.clas
 function startBattle(b){resetGame();phase='battle';placed=[...b.LW.placed,...b.RAF.placed];R={LW:b.LW.R,RAF:b.RAF.R};
  placed.forEach(u=>{const n=+String(u.uid).slice(1);if(u.side==me&&n>uidN)uidN=n});side='LW';locked=true;document.body.classList.remove('inlobby');render();
  if(myTurn())turnStart();else toast(SN[side]+' moves first')}
-function toLobby(){if(room)net.send({t:'leave'});room=null;phase='lobby';setSess(null);resetGame();me='LW';side='LW';names={LW:'',RAF:''};
+function toLobby(){LOCAL=false;AI.gen++;AI.sides.clear();aiCall=false;if(room)net.send({t:'leave'});room=null;phase='lobby';setSess(null);resetGame();me='LW';side='LW';names={LW:'',RAF:''};
  document.body.classList.add('inlobby');showWait(false);render();net.send({t:'list'})}
 /* ---------- start page ---------- */
 const lerr=t=>$('#lerr').textContent=t||'';
@@ -472,7 +477,9 @@ function renderGames(gs){const el=$('#lgames');if(!gs.length){el.className='lmut
  el.innerHTML=gs.map(g=>`<div class="lgame"><span><b>${g.host}</b> plays ${SN[g.side]}<small>${g.r?g.r+' rounds':'unlimited rounds'} · ${g.t?(g.t>=300?g.t/60+' min':g.t+' s')+' per turn':'no timer'} · you play ${SN[other(g.side)]}</small></span><button class="lbtn" data-code="${g.code}">Join</button></div>`).join('')}
 const pname=()=>{const n=$('#lname').value.trim();if(!n){lerr('Please enter your name first.');$('#lname').focus();return null}try{localStorage.setItem('tts_name',n)}catch(e){}return n};
 function joinCode(code){const n=pname();if(!n)return;code=(code||'').trim().toUpperCase();if(!code){lerr('Enter a game code.');return}lerr('');net.send({t:'join',code,name:n})}
-$('#lcreate').onclick=()=>{const n=pname();if(!n)return;lerr('');net.send({t:'create',name:n,r:+$('#lr').value,tm:+$('#ltm').value,side:$('#lsd').value,priv:$('#lpriv').checked})};
+$('#lcreate').onclick=()=>{const n=pname();if(!n)return;lerr('');const op=$('#lop').value;
+ if(op!='online'){let sd=$('#lsd').value;if(sd=='any')sd=Math.random()<.5?'LW':'RAF';startLocal({me:sd,lvl:op,r:+$('#lr').value,t:+$('#ltm').value,name:n});return}
+ net.send({t:'create',name:n,r:+$('#lr').value,tm:+$('#ltm').value,side:$('#lsd').value,priv:$('#lpriv').checked})};
 $('#ljoin').onclick=()=>joinCode($('#lcode').value);
 $('#lcode').addEventListener('keydown',e=>{if(e.key=='Enter')joinCode($('#lcode').value)});
 $('#lgames').addEventListener('click',e=>{const b=e.target.closest('[data-code]');if(b)joinCode(b.dataset.code)});
@@ -485,7 +492,7 @@ try{$('#lname').value=localStorage.getItem('tts_name')||''}catch(e){}
 (()=>{const bg=$('#lbg'),ids=['spitfire','bf109','hurricane','he111','ju88','bf110','blenheim','ju87','spitfire','bf109','defiant','he111'];let s=7;const r=()=>(s=(s*9301+49297)%233280)/233280;
  ids.forEach((id,i)=>{const im=document.createElement('img');im.src=IMG[id];const w=50+r()*80;Object.assign(im.style,{width:w+'px',left:(r()*100)+'%',top:(i/ids.length*100+r()*6)+'%',transform:'rotate('+(r()*360)+'deg)'});bg.appendChild(im)})})();
 /* ---------- in-game buttons ---------- */
-$('#ready').onclick=()=>{if(sel||pend||!room)return;cur=null;hov=null;net.send({t:'deploy',placed:placed.filter(u=>u.side==me),R:R[me]});
+$('#ready').onclick=()=>{if(sel||pend)return;if(LOCAL){cur=null;hov=null;startLocalBattle({placed:placed.filter(u=>u.side==me),R:R[me]});return}if(!room)return;cur=null;hov=null;net.send({t:'deploy',placed:placed.filter(u=>u.side==me),R:R[me]});
  showCover('Ready!','Waiting for '+(names[other(me)]||'your opponent')+' to finish deploying…');render()};
 $('#reset').onclick=()=>{if(!room){toLobby();return}if(!over&&(phase=='deploy'||phase=='battle')&&!confirm('Leave this game? It counts as resigning: your opponent wins.'))return;toLobby()};
 $('#claim').onclick=()=>net.send({t:'claim'});
@@ -519,7 +526,176 @@ function onMsg(m){switch(m.t){
 function connect(){const ws=new WebSocket((location.protocol=='https:'?'wss://':'ws://')+location.host);net.ws=ws;
  ws.onopen=()=>{const s=sess();if(s)ws.send(JSON.stringify({t:'rejoin',...s}));else ws.send(JSON.stringify({t:'list'}));net.q.splice(0).forEach(m=>ws.send(JSON.stringify(m)));if(phase=='lobby')lerr('')};
  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch(x){return}onMsg(m)};
- ws.onclose=()=>{net.ws=null;if(phase=='lobby')lerr('Connection to the server lost. Reconnecting…');else toast('Connection lost. Reconnecting…');setTimeout(connect,1500)}}
+ ws.onclose=()=>{net.ws=null;if(LOCAL){}else if(phase=='lobby')lerr('Connection to the server lost. Reconnecting…');else toast('Connection lost. Reconnecting…');setTimeout(connect,1500)}}
+/* ===================== COMPUTER PLAYER =====================
+   Three layers: deployment (what to buy and where), strategy (a job for each aircraft each turn)
+   and tactics (try every sequence of moves for one aircraft, score it, play the best one).
+   The computer only knows what its own units can see (plus ground units it has seen before).
+   Difficulty levels change how carefully it scores and how much randomness it adds. */
+let LOCAL=false,aiCall=false;
+const AI={sides:new Set(),lvl:{LW:'normal',RAF:'normal'},dep:[],delay:200,fast:false,gen:0,memG:{LW:new Map(),RAF:new Map()},uid:0};
+const LVN={easy:'Easy',normal:'Normal',hard:'Hard'};
+/* knobs per level: noise = randomness added to each plan's score; danger = how much it fears being shot;
+   caution = fear of unseen balloons; cruise/bomb = Luftwaffe bomber altitudes */
+const LV={easy:{noise:45,danger:.35,caution:0,cruise:5,bomb:4,ev:0},
+          normal:{noise:8,danger:1,caution:.6,cruise:4,bomb:3,ev:1},
+          hard:{noise:0,danger:1.25,caution:1,cruise:4,bomb:3,ev:1.5}};
+const isAI=s=>LOCAL&&AI.sides.has(s);
+const cheb=(a,b)=>Math.max(Math.abs(a.x-b.x),Math.abs(a.y-b.y));
+const dirTo=(b,p)=>((Math.round(Math.atan2(p.x-b.x,-(p.y-b.y))/(Math.PI/4))%8)+8)%8;
+const AVG={mg:50,cn:100},BCOST={50:8,250:40,500:70};
+const UVAL=u=>TARGETS.includes(u.id)?PTS[u.id]*3:(byId[u.id]?.cost||0)+(PTS[u.id]||0);
+const BOMBERS=new Set(['ju87','ju88','he111']);
+const aiPause=()=>AI.fast?Promise.resolve():new Promise(r=>setTimeout(r,AI.delay));
+function seenBy(o,s){return isAI(s)?visible(s).has(o.x+','+o.y):show(o)}
+
+/* ---------- tactics: one aircraft ---------- */
+function aiSim(a,k,ctx){const b={...a};if(b.mv<1)return null;
+ if(k=='L'||k=='R'){if(b.tr<1)return null;b.dir=(b.dir+(k=='L'?7:1))%8;b.tr--}
+ if(k=='U'){if(b.as<1||b.alt>=5)return null;b.alt++;b.as--}
+ if(k=='D'){if(b.alt<=1)return null;b.alt--}
+ if(k=='F'||k=='L'||k=='R'){b.x+=DIRS[b.dir][0];b.y+=DIRS[b.dir][1];if(b.x<0||b.y<0||b.x>=N||b.y>=N)return null}
+ const key=b.x+','+b.y;
+ if(ctx.own.has(key+','+b.alt))return null;                                       // own aircraft there
+ if(ctx.enemyAir.has(key+','+b.alt))return null;                                  // would collide
+ if(b.alt<=3&&ctx.balloons.has(key))return null;                                  // known balloon
+ b.mv--;b.la=k;b.ev=(b.ev||0)+1;return b}
+function aiHazard(b,ctx){let h=0;const key=b.x+','+b.y;
+ if(b.side=='LW'&&b.alt<=4)ctx.aa.forEach(aa=>{const dx=b.x-aa.x,dy=b.y-aa.y;if((dx||dy)&&dx*dx+dy*dy<=R2.aa&&(aa.sh||0)<AA_MAX)h+=aaPct(aa,b)/100*225/b.dur*UVAL(b)*ctx.L.danger});
+ if(b.side=='LW'&&b.alt<=3&&!ctx.vis.has(key)&&isLand(b.x,b.y)&&ctx.nearTgt(b))h+=25*ctx.L.caution; // maybe a hidden balloon
+ return h}
+function aiShot(c,ctx,dm,used){let best=null;
+ for(const o of ctx.foes){
+  for(const z of lvls(o)){const p=chance(c,o,z)/100,d=farPen(c,o,z);let exp=0;
+   const gi=[];W[c.id].forEach((g,i)=>{if(!used.has(i)&&!c.gf.includes(i)&&g_ok(c,i,o,z)){exp+=g.c*AVG[g.k]*(100-d)/100*p;gi.push(i)}});
+   if(!exp)continue;const left=Math.max(1,o.dur-(dm.get(o)||0)),eff=Math.min(exp,left);
+   const val=UVAL(o)*eff/o.max+(exp>=left?UVAL(o)*.6:0);
+   if(!best||val>best.val)best={val,o,z,exp,gi}}}
+ return best}
+function aiBomb(c,ctx){const g=all(c.x,c.y).find(u=>!isAir(u)&&u.max>0&&(TARGETS.includes(u.id)||(u.side&&u.side!=c.side)));
+ if(!g||(!TARGETS.includes(g.id)&&!ctx.vis.has(c.x+','+c.y)&&!ctx.memG.has(g.uid)))return null;
+ const kgs=[...c.bombs].sort((x,y)=>y-x),pick=[];let exp=0;const need=g.dur*1.25;
+ for(const kg of kgs){if(exp>=need)break;const B=BOMB[kg];exp+=B.acc[c.alt-1]/100*(B.d[0]+B.d[1])/2;pick.push(kg)}
+ const eff=Math.min(exp,g.dur),cost=pick.reduce((t,kg)=>t+BCOST[kg],0);
+ const val=TARGETS.includes(g.id)?PTS[g.id]*eff/g.max*4+(exp>=g.dur?PTS[g.id]:0):UVAL(g)*eff/g.dur;
+ return val>cost?{val:val-cost,kgs:pick}:null}
+function aiThreat(b,ctx){let t=0;
+ ctx.foeAir.forEach(e=>{const s=stats(e),sp=+s.SPD,d=cheb(e,b),dz=Math.abs(e.alt-b.alt);if(d>sp+2||dz>+s.CLIMB+1)return;
+  const vol=W[e.id].reduce((v,g)=>v+(g.dirs[0]===0||g.area?1:.4)*g.c*AVG[g.k],0);t+=vol*1.3*(1-d/(sp+4))});
+ return Math.min(1,t/b.dur)*UVAL(b)*ctx.L.danger}
+function aiTerminal(b,ctx){const r=ctx.role;let v=0;
+ if(r.pt){const d=cheb(b,r.pt);v-=r.w*d;if(r.alt!=null)v-=4*Math.abs(b.alt-r.alt);
+  if(d>0){let t=Math.abs(dirTo(b,r.pt)-b.dir);t=Math.min(t,8-t);v-=r.wh*t}}
+ v-=aiThreat(b,ctx);
+ const[fx,fy]=DIRS[b.dir],nx=b.x+fx,ny=b.y+fy;if(nx<0||ny<0||nx>=N||ny>=N)v-=40;else if(b.x<2||b.y<2||b.x>N-3||b.y>N-3)v-=10;
+ return v+Math.min(b.ev||0,5)*ctx.L.ev}
+function aiPlan(a,ctx){let best=null;const noise=ctx.L.noise;
+ const rec=(b,seq,shots,val,dm,bomb,used)=>{
+  if(seq.length){const sc=val+aiTerminal(b,ctx)+(noise?(Math.random()-.5)*2*noise:0);if(!best||sc>best.sc)best={sc,seq,shots,bomb}}
+  if(b.mv<1)return;
+  for(const k of 'FLRUD'){const c=aiSim(b,k,ctx);if(!c)continue;let v=val-aiHazard(c,ctx),sh=null,ndm=dm;
+   let nu=used;const s=aiShot(c,ctx,dm,used);if(s&&s.val>1){v+=s.val;sh=s;ndm=new Map(dm);ndm.set(s.o,(dm.get(s.o)||0)+s.exp);nu=new Set([...used,...s.gi])}
+   const sq=seq.concat(k),ss=shots.concat([sh]);
+   if(!bomb&&c.bombs&&c.bombs.length){const bv=aiBomb(c,ctx);if(bv){const nb={i:sq.length-1,kgs:bv.kgs};rec({...c,bombs:[]},sq,ss,v+bv.val,ndm,nb,nu)}}
+   rec(c,sq,ss,v,ndm,bomb,nu)}};
+ rec({...a,gf:a.gf.slice()},[],[],0,new Map(),null,new Set());return best}
+
+/* ---------- strategy: a job for each aircraft ---------- */
+function aiRoles(s,L){const mine=placed.filter(a=>isAir(a)&&a.side==s),vis=visible(s),roles=new Map();
+ const foes=placed.filter(o=>isAir(o)&&o.side!=s&&vis.has(o.x+','+o.y));
+ if(s=='LW'){const tg=FIXED.filter(u=>TARGETS.includes(u.id)),load={};
+  const bombers=mine.filter(a=>BOMBERS.has(a.id)&&a.bombs.length);
+  bombers.forEach(a=>{let t=tg.find(u=>u.uid===a.aiT);
+   if(!t){let bs=-1e9;tg.forEach(u=>{const sc=PTS[u.id]*(u.dur/u.max)/(cheb(a,u)+6)-(load[u.uid]||0)*(u.max<3000?3:1);if(sc>bs){bs=sc;t=u}});if(t)a.aiT=t.uid}
+   if(t){load[t.uid]=(load[t.uid]||0)+1;const d=cheb(a,t);roles.set(a,{pt:t,w:6,wh:2,alt:d>3?L.cruise:L.bomb})}});
+  mine.filter(a=>BOMBERS.has(a.id)&&!a.bombs.length).forEach(a=>roles.set(a,{pt:{x:a.x,y:42},w:4,wh:1,alt:5}));
+  const ftr=mine.filter(a=>!BOMBERS.has(a.id));let k=0;
+  ftr.forEach(a=>{const near=foes.filter(o=>cheb(o,a)<=7).sort((x,y)=>cheb(x,a)-cheb(y,a))[0];
+   if(near){roles.set(a,{pt:near,w:3,wh:1,alt:near.alt});return}
+   if(bombers.length){const b=bombers[k++%bombers.length],t=FIXED.find(u=>u.uid===b.aiT)||b,dir=dirTo(b,t),[dx,dy]=DIRS[dir];
+    roles.set(a,{pt:{x:Math.max(0,Math.min(N-1,b.x+dx*2)),y:Math.max(0,Math.min(N-1,b.y+dy*2))},w:3,wh:1,alt:Math.min(5,b.alt+1)});return}
+   const t=tg[0];roles.set(a,{pt:t||{x:25,y:20},w:3,wh:1,alt:4})})}
+ else{const tg=FIXED.filter(u=>TARGETS.includes(u.id)).sort((x,y)=>PTS[y.id]-PTS[x.id]),taken={};
+  mine.forEach((a,i)=>{let best=null,bs=-1e9;
+   foes.forEach(o=>{const sc=UVAL(o)*(BOMBERS.has(o.id)?1.5:1)/(cheb(a,o)+3)-(taken[o.uid]||0)*8;if(sc>bs){bs=sc;best=o}});
+   if(best){taken[best.uid]=(taken[best.uid]||0)+1;const[dx,dy]=DIRS[best.dir??0],sp=+stats(best).SPD;
+    const pt={x:Math.max(0,Math.min(N-1,best.x+dx*Math.min(2,sp))),y:Math.max(0,Math.min(N-1,best.y+dy*Math.min(2,sp)))};
+    roles.set(a,{pt,w:4,wh:1,alt:a.id=='defiant'?Math.max(1,best.alt-1):best.alt});return}
+   const t=tg[i%Math.max(1,tg.length)];roles.set(a,{pt:t?{x:t.x,y:Math.min(N-1,t.y+5)}:{x:25,y:15},w:2.5,wh:.5,alt:a.id=='defiant'?2:3})})}
+ return roles}
+function aiCtx(a,s,role,L){const vis=visible(s),mem=AI.memG[s];
+ [...FIXED,...placed].forEach(u=>{if(!isAir(u)&&u.side&&u.side!=s&&vis.has(u.x+','+u.y))mem.set(u.uid,u)});
+ for(const [k,u] of mem)if(!FIXED.includes(u)&&!placed.includes(u))mem.delete(k);
+ const foes=placed.filter(o=>(isAir(o)||o.id=='balloon')&&o.side!=s&&vis.has(o.x+','+o.y));
+ const tg=FIXED.filter(u=>TARGETS.includes(u.id));
+ return{L,role,vis,memG:mem,foes,foeAir:foes.filter(isAir),
+  own:new Set(placed.filter(o=>isAir(o)&&o.side==s&&o!==a).map(o=>o.x+','+o.y+','+o.alt)),
+  enemyAir:new Set(foes.filter(isAir).map(o=>o.x+','+o.y+','+o.alt)),
+  balloons:new Set([...placed.filter(u=>u.id=='balloon'&&(u.side==s||vis.has(u.x+','+u.y))),...[...mem.values()].filter(u=>u.id=='balloon')].map(u=>u.x+','+u.y)),
+  aa:[...FIXED,...placed].filter(u=>u.id=='aa'&&u.side!=s&&(vis.has(u.x+','+u.y)||mem.has(u.uid))),
+  nearTgt:b=>tg.some(t=>cheb(t,b)<=3&&cheb(t,b)>0)}}
+
+/* ---------- one whole turn ---------- */
+/* the computer briefly 'selects' its aircraft to act with it, then puts the player's own selection back,
+   so nothing about its (possibly hidden) aircraft is shown */
+function aiDo(a,fn){const hc=cur;cur=a;aiCall=true;window.SIMFAST||(window.__hold=true);try{fn()}finally{aiCall=false;window.__hold=false;
+ cur=hc&&[...FIXED,...placed].includes(hc)&&(hc.side==me||show(hc))?hc:null;render()}}
+async function aiTurn(){if(over||!isAI(side))return;const s=side,gen=AI.gen,L=LV[AI.lvl[s]];
+ const roles=aiRoles(s,L),mine=placed.filter(a=>isAir(a)&&a.side==s);
+ mine.sort((a,b)=>s=='LW'?(BOMBERS.has(b.id)-BOMBERS.has(a.id)):(Math.min(99,...placed.filter(o=>isAir(o)&&o.side!=s).map(o=>cheb(o,a)))-Math.min(99,...placed.filter(o=>isAir(o)&&o.side!=s).map(o=>cheb(o,b)))));
+ for(const a of mine){if(over||gen!==AI.gen)return;if(!placed.includes(a))continue;
+  const role=s=='LW'&&!BOMBERS.has(a.id)?aiRoles(s,L).get(a):roles.get(a);   // escorts follow the bombers' new positions
+  const p=aiPlan(a,aiCtx(a,s,role||{},L));if(!p)continue;
+  for(let i=0;i<p.seq.length;i++){if(over||gen!==AI.gen||!placed.includes(a))break;
+   aiDo(a,()=>act(p.seq[i]));await aiPause();
+   if(!placed.includes(a)||over||gen!==AI.gen)break;
+   if(p.bomb&&p.bomb.i==i&&a.bombs.length&&!a.bd){const sel=new Set(),pool=a.bombs.map((kg,j)=>[kg,j]);
+    p.bomb.kgs.forEach(kg=>{const f=pool.findIndex(([k2])=>k2==kg);if(f>=0){sel.add(pool[f][1]);pool.splice(f,1)}});
+    if(sel.size){aiDo(a,()=>{bombing={a,sel};drop()});await aiPause()}}
+   const sh=p.shots[i];if(sh&&placed.includes(sh.o)&&!over){const hc=cur;cur=a;const ts=targets(a).filter(t=>t.o===sh.o);cur=hc;
+    if(ts.length){aiDo(a,()=>shoot(ts[0]));await aiPause()}}}}
+ cur=null;aiCall=false;if(!over&&side===s&&gen===AI.gen)doEnd(false)}
+function aiKick(){if(LOCAL&&!over&&isAI(side)){setClock(null);setTimeout(aiTurn,AI.fast?0:700)}}
+
+/* ---------- deployment ---------- */
+const AI_LW=[['he111','he111','ju88','ju88','bf109','bf109','bf110'],['ju88','ju88','ju88','ju87','ju87','bf110','bf110','bf109'],['he111','he111','he111','ju87','bf109','bf109','bf109','bf109']];
+const AI_RAF=[['hurricane','hurricane','hurricane','defiant','defiant','balloon','balloon','balloon','radar'],['hurricane','hurricane','spitfire','defiant','defiant','balloon','balloon','aa','blenheim'],['hurricane','hurricane','hurricane','hurricane','defiant','balloon','balloon','radar']];
+function aiDeploy(s,lvl){const out=[],L=LV[lvl];let res=START[s],tmpl=(s=='LW'?AI_LW:AI_RAF)[Math.floor(Math.random()*3)].slice();
+ {let c=tmpl.reduce((t,id)=>t+byId[id].cost,0),k=0;const air=tmpl.filter(id=>byId[id].kind=='air');while(k<20){const id=air[k++%air.length];if(c+byId[id].cost>res)continue;tmpl.push(id);c+=byId[id].cost}}
+ const taken=(x,y,air,alt)=>[...FIXED,...out].some(u=>u.x==x&&u.y==y&&(air?isAir(u)&&u.alt==alt:!isAir(u)));
+ const mk=(id,x,y,alt,dir)=>{const d=byId[id],mx=d.kind=='air'?+stats({id}).DUR:(GDUR[id]||0);const u={uid:s[0]+'c'+(++AI.uid),id,x,y,alt,side:s,dir,ev:0,bombs:(d.pay||[]).slice(),dur:mx,max:mx};if(d.kind=='air')refill(u);out.push(u);res-=d.cost};
+ const tg=FIXED.filter(u=>TARGETS.includes(u.id));
+ if(s=='LW'){const west=Math.random()<.5,aim=tg.filter(t=>west?t.x<25:t.x>=20);let bi=0;
+  const zone=[];for(let y=LW_ZONE[0];y<=LW_ZONE[1];y++)for(let x=0;x<N;x++)if(!isLand(x,y))zone.push({x,y});
+  tmpl.filter(id=>BOMBERS.has(id)).forEach(id=>{if(res<byId[id].cost)return;const t=aim[bi++%aim.length]||tg[0];
+   const sp=zone.filter(p=>!taken(p.x,p.y,true,L.cruise)).sort((p,q)=>cheb(p,t)-cheb(q,t)+(Math.random()-.5)*3)[0];if(sp)mk(id,sp.x,sp.y,L.cruise,dirTo(sp,t))});
+  const bs=out.slice();let k=0;
+  tmpl.filter(id=>!BOMBERS.has(id)).forEach(id=>{if(res<byId[id].cost||!bs.length)return;const b=bs[k++%bs.length];
+   const sp=zone.filter(p=>!taken(p.x,p.y,true,5)&&cheb(p,b)<=3).sort((p,q)=>cheb(p,b)-cheb(q,b)+Math.random()-.5)[0];if(sp)mk(id,sp.x,sp.y,5,b.dir)})}
+ else{const byVal=tg.slice().sort((a,b)=>PTS[b.id]-PTS[a.id]);let fi=0,bi=0;
+  const land=(f)=>{const c=[];for(let y=0;y<N;y++)for(let x=0;x<N;x++)if(isLand(x,y)&&!taken(x,y,false)&&f(x,y))c.push({x,y});return c[Math.floor(Math.random()*c.length)]};
+  tmpl.forEach(id=>{if(res<byId[id].cost)return;
+   if(byId[id].kind=='air'){const t=byVal[fi++%byVal.length];let x=Math.max(0,Math.min(N-1,t.x+Math.round((Math.random()-.5)*4))),y=Math.floor(Math.random()*3),alt=id=='defiant'?2:3;
+    while(taken(x,y,true,alt))x=(x+1)%N;mk(id,x,y,alt,4);return}
+   let p=null;
+   if(id=='balloon'){const t=byVal[bi++%byVal.length];p=lvl=='easy'?land(()=>true):land((x,y)=>y>t.y&&cheb({x,y},t)<=2)}
+   else if(id=='radar')p=land((x,y)=>y>=20&&y<=26&&x>=10&&x<=40);
+   else if(id=='aa'){const t=tg.find(u=>u.id=='city'&&u.x<20)||tg[0];p=land((x,y)=>cheb({x,y},t)==2)}
+   p=p||land(()=>true);if(p)mk(id,p.x,p.y,0,4)})}
+ return{placed:out,R:res}}
+
+/* ---------- local games: you against the computer, or the computer against itself ---------- */
+function startLocal(o){toLobby();LOCAL=true;room=null;me=o.me;const ai=other(me);AI.sides=new Set(o.both?['LW','RAF']:[ai]);
+ AI.lvl={LW:o.lvl,RAF:o.lvl,...(o.lvls||{})};AI.gen++;maxRounds=o.r;tMax=o.t;
+ names={[me]:o.name,[ai]:'Computer ('+LVN[AI.lvl[ai]]+')'};startDeploy(false);
+ AI.dep=aiDeploy(ai,AI.lvl[ai]);if(o.both)AI.dep2=aiDeploy(me,AI.lvl[me])}
+function startLocalBattle(mine){const ai=other(me),b={[ai]:AI.dep,[me]:mine||AI.dep2};startBattle(b);aiKick()}
+/* computer against computer, for testing: aiSelfPlay({lw:'normal',raf:'normal',r:15}).then(console.log) */
+function aiSelfPlay(o={}){return new Promise(res=>{window.SIMFAST=true;AI.fast=true;
+ startLocal({me:'LW',both:true,lvl:'normal',lvls:{LW:o.lw||'normal',RAF:o.raf||'normal'},r:o.r||15,t:0,name:'Test'});startLocalBattle();
+ const chk=setInterval(()=>{if(!over)return;clearInterval(chk);const n=s=>placed.filter(u=>isAir(u)&&u.side==s).length;
+  res({winner:over,why:overWhy,score:{...score},round,LWleft:n('LW'),RAFleft:n('RAF'),targets:FIXED.filter(u=>TARGETS.includes(u.id)).map(u=>u.id+':'+u.dur)})},50)})}
+
 size();render();
 if(location.protocol=='file:'){$('#lgames').textContent='Open this page through the game server (npm start), not as a file.'}else connect();
 </script><script type="importmap">{"imports":{"three":"./lib/three/build/three.module.js","three/addons/":"./lib/three/examples/jsm/"}}</script>
@@ -603,26 +779,28 @@ function proc(id,air,seed=1){const g=new THREE.Group(),r=rnd(seed);
 const ents=new Map(),ek=u=>u.uid+':'+u.id,boxG=new THREE.BoxGeometry(1,1,1),pxM=new THREE.MeshBasicMaterial({visible:false});
 const discG=new THREE.CircleGeometry(.28,24).rotateX(-Math.PI/2),lineG=new THREE.CylinderGeometry(.01,.01,1,4).translate(0,.5,0),dotG=new THREE.SphereGeometry(.07,10,8);
 const lineM=new THREE.MeshBasicMaterial({color:0xf2c14e,transparent:true,opacity:.6}),dotM=new THREE.MeshBasicMaterial({color:0x2d7ff9});
-const labC={};function lab(t,hl){const k=t+hl;return labC[k]||(labC[k]=(()=>{const c=document.createElement('canvas');c.width=64;c.height=32;const x=c.getContext('2d');x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,0,64,32);x.fillStyle=hl?'#f2c14e':'#fff';x.font='bold 22px monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(t,32,17);return new THREE.CanvasTexture(c)})())}
+const labC={};/* altitude marker: number only, navy for the RAF, dark brown for the Luftwaffe */
+const LABBG={RAF:'#14215c',LW:'#4a2c16'};
+function lab(t,hl,sd){const k=t+hl+sd;return labC[k]||(labC[k]=(()=>{const c=document.createElement('canvas');c.width=40;c.height=32;const x=c.getContext('2d');x.fillStyle=LABBG[sd]||'rgba(0,0,0,.7)';x.fillRect(0,0,40,32);x.fillStyle=hl?'#f2c14e':'#fff';x.font='bold 24px monospace';x.textAlign='center';x.textBaseline='middle';x.fillText(t,20,17);return new THREE.CanvasTexture(c)})())}
 function build(u){const air=isAir(u),g=new THREE.Group(),inner=new THREE.Group(),holder=new THREE.Group();g.add(inner);inner.add(holder);holder.add(proc(u.id,air,(u.x||0)*31+(u.y||0)*17+1));
  const e={g,inner,u};
  if(MODELS[u.id])loadModel(u.id).then(t=>{holder.clear();holder.add(t.clone(true))}).catch(()=>{});
  const px=new THREE.Mesh(boxG,pxM);px.userData.u=u;e.px=px;if(air){px.scale.set(.8,.5,.8)}else{px.scale.set(.9,1,.9);px.position.y=.5}inner.add(px);
  if(air){const d=new THREE.Mesh(discG,new THREE.MeshBasicMaterial({color:u.side=='LW'?0xe13c28:0x2d7ff9,transparent:true,opacity:.5,depthWrite:false}));d.position.y=.03;g.add(d);
-  e.l=new THREE.Mesh(lineG,lineM);g.add(e.l);e.s=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false}));e.s.scale.set(.5,.25,1);e.s.renderOrder=10;g.add(e.s);e.dot=new THREE.Mesh(dotG,dotM);g.add(e.dot)}
+  e.l=new THREE.Mesh(lineG,lineM);g.add(e.l);e.s=new THREE.Sprite(new THREE.SpriteMaterial({depthTest:false}));e.s.scale.set(.31,.25,1);e.s.renderOrder=10;g.add(e.s);e.dot=new THREE.Mesh(dotG,dotM);g.add(e.dot)}
  return e}
-function deco(e){const y=e.inner.position.y;if(e.s){e.l.scale.y=Math.max(.001,y);e.s.position.set(0,y+.45,0);e.dot.position.set(.3,y+.45,0)}}
+function deco(e){const y=e.inner.position.y;if(e.s){e.l.scale.y=Math.max(.001,y);e.s.position.set(0,y+.45,0);e.dot.position.set(.25,y+.45,0)}}
 const barC=document.createElement('canvas');barC.width=64;barC.height=8;const barT=new THREE.CanvasTexture(barC),barS=new THREE.Sprite(new THREE.SpriteMaterial({map:barT,depthTest:false}));
 barS.scale.set(.8,.1,1);barS.renderOrder=11;barS.visible=false;scene.add(barS);let barE=null,ghost=null,ghostId=null;
 const yawOf=u=>{if(!isAir(u))return 0;const[dx,dz]=DIRS[u.dir??3];return Math.atan2(dx,dz)};
 
-function sync(){
+function sync(){if(window.SIMFAST||window.__hold)return;
  const list=[...FIXED,...placed].filter(show),seen=new Set(list.map(ek));
  for(const [k,e] of ents)if(!seen.has(k)){scene.remove(e.g);ents.delete(k)}
  list.forEach(u=>{let e=ents.get(ek(u));const air=isAir(u);
   if(!e){e=build(u);ents.set(ek(u),e);scene.add(e.g);e.g.position.set(gx(u.x),0,gx(u.y));e.inner.position.y=air?u.alt*ALT_Y:0;e.inner.rotation.y=yawOf(u)}
   e.u=u;e.px.userData.u=u;e.tx=gx(u.x);e.tz=gx(u.y);e.ty=air?u.alt*ALT_Y:0;e.yaw=yawOf(u);
-  if(air){e.s.material.map=lab('A'+u.alt,u===cur);e.s.material.needsUpdate=true;e.dot.visible=locked&&!u.mvd&&u.side==me&&myTurn()}});
+  if(air){e.s.material.map=lab(String(u.alt),u===cur,u.side);e.s.material.needsUpdate=true;e.dot.visible=locked&&!u.mvd&&u.side==me&&myTurn()}});
  barE=cur&&cur.max>0?ents.get(ek(cur))||null:null;
  if(barE){const x=barC.getContext('2d'),f=Math.max(0,cur.dur/cur.max);x.fillStyle='rgba(0,0,0,.7)';x.fillRect(0,0,64,8);x.fillStyle='hsl('+f*110+',70%,45%)';x.fillRect(1,1,62*f,6);barT.needsUpdate=true}
  barS.visible=!!barE;
@@ -644,7 +822,7 @@ function sync(){
  /* ghost while placing */
  if(sel&&hov){if(ghostId!=sel){if(ghost)scene.remove(ghost.g);ghost=build({id:sel,side,dir:side=='LW'?0:4});scene.add(ghost.g);ghostId=sel}
   const air=byId[sel].kind=='air',u={id:sel,dir:side=='LW'?0:4};ghost.g.visible=true;ghost.g.position.set(gx(hov[0]),0,gx(hov[1]));ghost.inner.position.y=air?alt*ALT_Y:0;ghost.inner.rotation.y=yawOf(u);
-  if(air){ghost.s.material.map=lab('A'+alt,true);ghost.s.material.needsUpdate=true;ghost.dot.visible=false}deco(ghost)}
+  if(air){ghost.s.material.map=lab(String(alt),true,side);ghost.s.material.needsUpdate=true;ghost.dot.visible=false}deco(ghost)}
  else if(ghost)ghost.g.visible=false}
 const keys=new Set(),clock=new THREE.Clock(),UP=new THREE.Vector3(0,1,0);let goal=null;
 addEventListener('keydown',e=>{if(typing(e)||!locked||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();if(k.length==1&&'wasdqerf'.includes(k)){keys.add(k);e.preventDefault()}});
