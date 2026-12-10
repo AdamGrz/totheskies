@@ -1,0 +1,9 @@
+{
+  "name": "to-the-skies",
+  "version": "1.0.0",
+  "description": "To the Skies! - online 1v1 Battle of Britain strategy game",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "ws": "^8.18.0" }
+}
